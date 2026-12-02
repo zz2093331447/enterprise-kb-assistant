@@ -24,12 +24,28 @@
 ### 前置条件
 
 - JDK 17+、Maven 3.9+
-- Ollama 已启动，并拉取两个模型：
-  ```bash
-  ollama pull qwen2.5:7b
-  ollama pull nomic-embed-text
-  ```
+- Ollama（本地模型服务，**无需任何 API Key**）
 - Docker Desktop（用于启动 PGVector 数据库）
+
+### 环境检查（先跑这几条确认）
+
+在终端依次执行，确认每项符合预期再往下走：
+
+```bash
+java -version     # 预期：17.x
+mvn -version      # 预期：3.9+
+docker -v         # 预期：显示版本号，如 Docker version 24.x
+ollama list       # 预期：列出 qwen2.5:7b 和 nomic-embed-text
+```
+
+若 `ollama list` 里没有那两个模型，先执行拉取：
+
+```bash
+ollama pull qwen2.5:7b
+ollama pull nomic-embed-text
+```
+
+> 说明：`qwen2.5:7b` 约 4.7GB、`nomic-embed-text` 约 270MB，这是本地大模型方案的一次性下载成本，不涉及任何付费 API。模型只需下载一次，后续启动直接复用。
 
 ### 启动步骤
 
@@ -99,11 +115,17 @@ docker compose up -d --build app pgvector
 
 ## 常见问题
 
+**Q：环境检查时 `ollama list` 报错 / 提示连不上？**
+A：Ollama 没启动。Windows 下双击 Ollama 应用（托盘出现羊驼图标），或执行 `ollama serve`；Mac/Linux 直接执行 `ollama serve`。确认 `http://localhost:11434/api/tags` 能返回 JSON 即可。
+
 **Q：应用启动报 `UnsatisfiedDependencyException`？**
 A：数据库容器没起。先执行 `docker compose up -d pgvector`，确认 5432 端口通再启动应用。
 
 **Q：向量写入时报维度不匹配？**
 A：`dimensions` 必须和 embedding 模型一致（nomic-embed-text = 768），别抄示例的 1536。
+
+**Q：想用 OpenAI 之类的云模型代替本地 Ollama？**
+A：本项目刻意用本地模型实现"零 API Key、离线可跑"，无需改动即可复现。若替换成云模型，需自行配置 API Key 并把 `dimensions` 改为对应模型的维度。
 
 ## 学习过程
 
